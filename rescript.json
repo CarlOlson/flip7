@@ -1,0 +1,13 @@
+{
+  "name": "flip7",
+  "namespace": true,
+  "version": "0.0.0",
+  "sources": ["src"],
+  "suffix": ".bs.mjs",
+  "package-specs": [
+    {
+      "module": "esm",
+      "in-source": true
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "flip7",
+  "dependencies": {
+    "rescript": "12.1.0"
+  },
+  "devDependencies": {
+    "prettier": "3.8.1"
+  }
+}
