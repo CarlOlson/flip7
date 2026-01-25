@@ -1,5 +1,6 @@
 {
   "name": "flip7",
+  "version": "0.0.0",
   "dependencies": {
     "rescript": "12.1.0"
   },
