@@ -2,11 +2,11 @@ open Card
 
 let make = () => {
   let deck = [
-    Plus2,
-    Plus4,
-    Plus6,
-    Plus8,
-    Plus10,
+    Plus(2),
+    Plus(4),
+    Plus(6),
+    Plus(8),
+    Plus(10),
     Times2,
     Save,
     Save,

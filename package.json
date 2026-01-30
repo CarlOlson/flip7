@@ -11,6 +11,8 @@
     "prettier": "3.8.1"
   },
   "scripts": {
-    "main": "npx rescript format src/*.res && npx rescript build && time node src/Main.bs.mjs"
+    "main": "npx rescript format src/*.res && npx rescript build && time node src/Main.bs.mjs",
+    "format": "npx rescript format src/*.res",
+    "build": "npx rescript build"
   }
 }

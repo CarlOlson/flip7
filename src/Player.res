@@ -2,65 +2,60 @@ open Types
 
 type t = {
   name: string,
-  mutable handBitField: int,
+  mutable cardsBitField: int,
   mutable handSize: int,
-  specials: array<Card.t>,
-  mutable hasSave: bool,
-  mutable points: int,
+  mutable handPoints: int,
+  mutable bonusPoints: int,
   mutable status: status,
 }
 
 let make = (~name) => {
   name,
-  handBitField: 0,
+  cardsBitField: 0,
   handSize: 0,
-  specials: [],
-  hasSave: false,
-  points: 0,
+  handPoints: 0,
+  bonusPoints: 0,
   status: Active,
 }
 
 let reset = t => {
-  t.handBitField = 0
+  t.cardsBitField = 0
   t.handSize = 0
-  t.specials->Util.clear
-  t.points = 0
+  t.handPoints = 0
+  t.bonusPoints = 0
   t.status = Active
 }
 
-let hasSave = player => player.hasSave
+let hasSave = player => player.cardsBitField->Card.hasSave
 
-let addCard = (t, card) =>
+let hasTimes2 = player => player.cardsBitField->Card.hasTimes2
+
+let hasCard = (t, card) => (t.cardsBitField &&& card->Card.bitField) > 0
+
+let addCard = (t, card) => {
   switch card {
   | Card.Point(points) =>
-    if (t.handBitField &&& 1 << points) > 0 {
-      if t.hasSave {
-        t.hasSave = false
+    if t.cardsBitField->Card.hasPoint(points) {
+      if t->hasSave {
+        t.cardsBitField = t.cardsBitField &&& ~~~Card.bitField(Save)
       } else {
-        t.points = 0
+        t.handPoints = 0
+        t.bonusPoints = 0
         t.status = Busted
       }
     } else {
-      t.handBitField = t.handBitField ||| 1 << points
       t.handSize = t.handSize + 1
-      t.points = t.points + points
+      t.handPoints = t.handPoints + points
     }
     if t.handSize >= 7 {
       t.status = Stayed
     }
-  | Save => t.hasSave = true
-  | Freeze =>
-    t.status = Stayed
-    t.specials->Array.push(card)
-  | _ => t.specials->Array.push(card)
+  | Plus(points) => t.bonusPoints = t.bonusPoints + points
+  | Freeze => t.status = Stayed
+  | _ => ()
   }
-
-let hasCard = (t, card) =>
-  switch card {
-  | Card.Point(points) => (t.handBitField &&& 1 << points) > 0
-  | Save => t.hasSave
-  | _ => t.specials->Array.includes(card)
-  }
+  t.cardsBitField = t.cardsBitField ||| card->Card.bitField
+}
 
 let status = t => t.status
 
@@ -68,13 +63,27 @@ let setStatus = (t, status) => t.status = status
 
 let handSize = t => t.handSize
 
+let handPoints = t => t.handPoints
+
+let bonusPoints = t => t.bonusPoints
+
 let name = t => t.name
 
-let finalizePoints = t => {
-  if t->hasCard(Times2) {
-    t.points = t.points * 2
-  }
-  t.points = t.specials->Array.reduce(t.points, (sum, card) => sum + card->Card.value)
-}
+let finalPoints = t =>
+  t.status == Busted
+    ? 0
+    : (t->hasTimes2 ? 2 : 1) * t.handPoints + t.bonusPoints + (t.handSize === 7 ? 15 : 0)
 
-let points = t => t.points
+let finalPointsWith = (t, card) => {
+  let times2 = switch card {
+  | Card.Times2 => true
+  | _ => t->hasTimes2
+  }
+
+  switch card {
+  | Point(value) =>
+    (times2 ? 2 : 1) * (t.handPoints + value) + t.bonusPoints + (t.handSize === 6 ? 15 : 0)
+  | Plus(value) => (times2 ? 2 : 1) * t.handPoints + value + t.bonusPoints
+  | _ => (times2 ? 2 : 1) * t.handPoints + t.bonusPoints
+  }
+}

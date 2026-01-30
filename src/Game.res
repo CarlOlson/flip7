@@ -97,7 +97,7 @@ let roundEnd = t =>
     switch player->Player.status {
     | Active => throw(UnexpectedActive)
     | Busted => ()
-    | Stayed => player->Player.finalizePoints
+    | Stayed => ()
     }
   )
 
@@ -110,8 +110,11 @@ let expectedPoints = (t): float =>
     for i in t.deckIndex to t.deck->Array.length - 1 {
       count := count.contents + 1.
       let card = t.deck->Array.getUnsafe(i)
-      if !(player->Player.hasCard(card)) {
-        expected := expected.contents + Int.toFloat(player->Player.points + card->Card.value)
+
+      // TODO freeze, draw three, heart
+      // TODO next next draw expected
+      if player->Player.hasSave || !(player->Player.hasCard(card)) {
+        expected := expected.contents + Int.toFloat(player->Player.finalPointsWith(card))
       }
     }
     expected.contents / count.contents

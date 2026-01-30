@@ -18,7 +18,10 @@ let handSize: t => int
 
 let name: t => string
 
-let finalizePoints: t => unit
+let handPoints: t => int
 
-/** Value of point cards w/o plus or times until `finalizePoints` is called. */
-let points: t => int
+let bonusPoints: t => int
+
+let finalPoints: t => int
+
+let finalPointsWith: (t, Card.t) => int

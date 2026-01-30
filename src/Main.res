@@ -7,22 +7,21 @@ let state =
   ->Game.registerPlayer("Random 60:40", self =>
     self->Player.hasSave ? Hit : Math.random() <= 0.6 ? Hit : Stay
   )
-  ->Game.registerPlayer("Stay if sum >= 25", self =>
-    self->Player.hasSave ? Hit : self->Player.points >= 25 ? Stay : Hit
+  ->Game.registerPlayer("Stay if hand >= 25", self =>
+    self->Player.hasSave ? Hit : self->Player.handPoints >= 25 ? Stay : Hit
+  )
+  ->Game.registerPlayer("Stay if final >= 25", self =>
+    self->Player.hasSave ? Hit : self->Player.finalPoints >= 25 ? Stay : Hit
   )
 
 let _ =
   state->Game.registerPlayer("Card counting", self =>
-    state->Game.expectedPoints > Int.toFloat(self->Player.points) + 0.5 ? Hit : Stay
+    self->Player.hasSave
+      ? Hit
+      : state->Game.expectedPoints > Int.toFloat(self->Player.finalPoints)
+      ? Hit
+      : Stay
   )
-
-/* ->Game.registerPlayer("Stay if three >= 6", self => */
-/* self->Player.hasSave */
-/* ? Hit */
-/* : self.hand->Array.filter(n => n >= 6)->Array.length >= 3 */
-/* ? Stay */
-/* : Hit */
-/* ) */
 
 let run = () => {
   state->Game.roundStart
@@ -54,8 +53,8 @@ while Date.now() - startedAt < timeoutMs {
     switch map->Map.get(player->Player.name) {
     | None => ()
     | Some(scoreCard) =>
-      scoreCard.scores->Array.push(player->Player.points)
-      if player->Player.points > 0 {
+      scoreCard.scores->Array.push(player->Player.finalPoints)
+      if player->Player.status != Busted {
         scoreCard.wins = scoreCard.wins + 1
       }
     }

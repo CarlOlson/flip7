@@ -1,13 +1,13 @@
 exception UnexpectedActive
 
 type action =
-  | Hit
-  | Stay
+  | @as(0) Hit
+  | @as(1) Stay
 
 type status =
-  | Active
-  | Busted
-  | Stayed
+  | @as(0) Active
+  | @as(1) Busted
+  | @as(2) Stayed
 
 type scoreCard = {
   mutable wins: int,
