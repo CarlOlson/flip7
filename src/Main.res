@@ -8,15 +8,15 @@ let state =
     self->Player.hasSave ? Hit : Math.random() <= 0.6 ? Hit : Stay
   )
   ->Game.registerPlayer("Stay if sum >= 25", self =>
-    self->Player.hasSave ? Hit : self.hand->Util.sum >= 25 ? Stay : Hit
+    self->Player.hasSave ? Hit : self->Player.points >= 25 ? Stay : Hit
   )
-  ->Game.registerPlayer("Stay if three >= 6", self =>
-    self->Player.hasSave
-      ? Hit
-      : self.hand->Array.filter(n => n >= 6)->Array.length >= 3
-      ? Stay
-      : Hit
-  )
+/* ->Game.registerPlayer("Stay if three >= 6", self => */
+/* self->Player.hasSave */
+/* ? Hit */
+/* : self.hand->Array.filter(n => n >= 6)->Array.length >= 3 */
+/* ? Stay */
+/* : Hit */
+/* ) */
 
 let run = () => {
   state->Game.roundStart
@@ -31,9 +31,9 @@ let map = Map.make()
 for _ in 1 to 1_000_000 {
   let {roundPlayers} = run()
   roundPlayers->Array.forEach(player => {
-    if !(map->Map.has(player.name)) {
+    if !(map->Map.has(player->Player.name)) {
       map->Map.set(
-        player.name,
+        player->Player.name,
         {
           wins: 0,
           scores: [],
@@ -41,11 +41,11 @@ for _ in 1 to 1_000_000 {
       )
     }
 
-    switch map->Map.get(player.name) {
+    switch map->Map.get(player->Player.name) {
     | None => ()
     | Some(scoreCard) =>
-      scoreCard.scores->Array.push(player.points)
-      if player.points > 0 {
+      scoreCard.scores->Array.push(player->Player.points)
+      if player->Player.points > 0 {
         scoreCard.wins = scoreCard.wins + 1
       }
     }
@@ -54,11 +54,11 @@ for _ in 1 to 1_000_000 {
 
 Console.log("---")
 state.allPlayers->Array.forEach(player =>
-  switch map->Map.get(player.name) {
+  switch map->Map.get(player->Player.name) {
   | None => ()
   | Some({scores, wins}) =>
     let total = Int.toFloat(scores->Array.reduce(0, (a, b) => a + b))
-    Console.log2("strategy: ", player.name)
+    Console.log2("strategy: ", player->Player.name)
     Console.log2("total: ", total)
     Console.log2("average: ", total / Int.toFloat(scores->Array.length))
     Console.log2("wins: ", wins)

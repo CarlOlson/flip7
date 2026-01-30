@@ -43,12 +43,12 @@ let draw = t => {
 
 let otherActivePlayers = t =>
   t.roundPlayers
-  ->Array.filter(player => player.status == Active && Some(player) !== t.activePlayer)
+  ->Array.filter(player => player->Player.status == Active && Some(player) !== t.activePlayer)
   ->Array.toShuffled
 
 let process = (state, player: Player.t, action) =>
   switch action {
-  | Stay => player.status = Stayed
+  | Stay => player->Player.setStatus(Stayed)
   | Hit =>
     switch state->draw {
     | Freeze =>
@@ -64,14 +64,14 @@ let process = (state, player: Player.t, action) =>
 let roundStep = t => {
   let continue = t.roundPlayers->Array.some(player => {
     t.activePlayer = Some(player)
-    switch player.status {
+    switch player->Player.status {
     | Stayed => false
     | Busted => false
-    | Active if player.hand->Array.length == 0 =>
+    | Active if player->Player.handSize == 0 =>
       t->process(player, Hit)
       true
     | Active =>
-      let strategy = t.strategyMap->Map.get(player.name)->Option.getOrThrow
+      let strategy = t.strategyMap->Map.get(player->Player.name)->Option.getOrThrow
       t->process(player, strategy(player))
       true
     }
@@ -89,15 +89,11 @@ let roundStart = t => {
 
 let roundEnd = t =>
   t.roundPlayers->Array.forEach(player =>
-    switch player.status {
+    switch player->Player.status {
     | Active => throw(UnexpectedActive)
     | Busted => ()
-    | Stayed =>
-      // player.points = player.hand->Util.sum
-      if player.specials->Array.includes(Times2) {
-        player.points = player.points * 2
-      }
-      player.points =
-        player.specials->Array.reduce(player.points, (sum, card) => sum + card->Card.value)
+    | Stayed => player->Player.finalizePoints
     }
   )
+
+let expectedPoints = (_t, _currentPoints) => 0
