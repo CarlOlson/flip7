@@ -1,6 +1,6 @@
 {
   "name": "flip7",
-  "namespace": true,
+  "namespace": false,
   "sources": ["src"],
   "suffix": ".bs.mjs",
   "package-specs": [
