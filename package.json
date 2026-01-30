@@ -1,6 +1,9 @@
 {
   "name": "flip7",
   "version": "0.0.0",
+  "bsc-flags": [
+    "-bs-cross-module-opt"
+  ],
   "dependencies": {
     "rescript": "12.1.0"
   },
