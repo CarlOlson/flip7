@@ -29,14 +29,15 @@ let registerPlayer = (t, name, strategy) => {
   t
 }
 
-let rec draw = t =>
+let draw = t =>
   switch t.deck[t.deckIndex] {
   | Some(card) =>
     t.deckIndex = t.deckIndex + 1
+    if t.deckIndex >= t.deck->Array.length {
+      t->shuffle
+    }
     card
-  | None =>
-    t->shuffle
-    t->draw
+  | None => JsError.throwWithMessage("Not Possible")
   }
 
 let otherActivePlayers = t =>
@@ -100,4 +101,18 @@ let roundEnd = t =>
     }
   )
 
-let expectedPoints = (_t, _currentPoints) => 0
+let expectedPoints = (t): float =>
+  switch t.activePlayer {
+  | None => 0.
+  | Some(player) =>
+    let expected = ref(0.)
+    let count = ref(0.)
+    for i in t.deckIndex to t.deck->Array.length - 1 {
+      count := count.contents + 1.
+      let card = t.deck->Array.getUnsafe(i)
+      if !(player->Player.hasCard(card)) {
+        expected := expected.contents + Int.toFloat(player->Player.points + card->Card.value)
+      }
+    }
+    expected.contents / count.contents
+  }

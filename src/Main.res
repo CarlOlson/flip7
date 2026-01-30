@@ -10,6 +10,12 @@ let state =
   ->Game.registerPlayer("Stay if sum >= 25", self =>
     self->Player.hasSave ? Hit : self->Player.points >= 25 ? Stay : Hit
   )
+
+let _ =
+  state->Game.registerPlayer("Card counting", self =>
+    state->Game.expectedPoints > Int.toFloat(self->Player.points) + 0.5 ? Hit : Stay
+  )
+
 /* ->Game.registerPlayer("Stay if three >= 6", self => */
 /* self->Player.hasSave */
 /* ? Hit */
