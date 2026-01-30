@@ -27,8 +27,12 @@ let run = () => {
   state
 }
 
+let timeoutMs = 1_000.
+let startedAt = Date.now()
 let map = Map.make()
-for _ in 1 to 1_000_000 {
+let rounds = ref(0)
+while Date.now() - startedAt < timeoutMs {
+  rounds := rounds.contents + 1
   let {roundPlayers} = run()
   roundPlayers->Array.forEach(player => {
     if !(map->Map.has(player->Player.name)) {
@@ -67,3 +71,4 @@ state.allPlayers->Array.forEach(player =>
     Console.log("---")
   }
 )
+Console.log2("rounds: ", rounds.contents)

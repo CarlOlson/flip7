@@ -5,7 +5,7 @@ type t = {
   roundPlayers: array<Player.t>,
   mutable activePlayer: option<Player.t>,
   deck: array<Card.t>,
-  discardDeck: array<Card.t>,
+  mutable deckIndex: int,
   strategyMap: Map.t<string, Player.t => action>,
 }
 
@@ -14,14 +14,13 @@ let make = () => {
   roundPlayers: [],
   activePlayer: None,
   deck: Deck.make()->Array.toShuffled,
-  discardDeck: [],
+  deckIndex: 0,
   strategyMap: Map.make(),
 }
 
 let shuffle = t => {
-  t.deck->Array.pushMany(t.discardDeck)
-  t.deck->Array.shuffle
-  t.discardDeck->Util.clear
+  t.deck->Util.shuffle
+  t.deckIndex = 0
 }
 
 let registerPlayer = (t, name, strategy) => {
@@ -30,21 +29,20 @@ let registerPlayer = (t, name, strategy) => {
   t
 }
 
-let draw = t => {
-  let card = switch t.deck->Array.pop {
-  | Some(card) => card
+let rec draw = t =>
+  switch t.deck[t.deckIndex] {
+  | Some(card) =>
+    t.deckIndex = t.deckIndex + 1
+    card
   | None =>
     t->shuffle
-    t.deck->Array.pop->Option.getOrThrow
+    t->draw
   }
-  t.discardDeck->Array.push(card)
-  card
-}
 
 let otherActivePlayers = t =>
-  t.roundPlayers
-  ->Array.filter(player => player->Player.status == Active && Some(player) !== t.activePlayer)
-  ->Array.toShuffled
+  t.roundPlayers->Array.filter(player =>
+    player->Player.status == Active && Some(player) !== t.activePlayer
+  )
 
 let process = (state, player: Player.t, action) =>
   switch action {
@@ -53,7 +51,7 @@ let process = (state, player: Player.t, action) =>
     switch state->draw {
     | Freeze =>
       let otherActivePlayers = state->otherActivePlayers
-      switch otherActivePlayers[0] {
+      switch otherActivePlayers->Util.sample {
       | Some(otherPlayer) => otherPlayer->Player.addCard(Freeze)
       | None => player->Player.addCard(Freeze)
       }
@@ -82,8 +80,14 @@ let roundStep = t => {
 
 let roundStart = t => {
   t.roundPlayers->Array.forEach(Player.reset)
-  t.roundPlayers->Util.clear
-  t.roundPlayers->Array.pushMany(t.allPlayers->Array.toShuffled->Util.take(4))
+  if t.allPlayers->Array.length > 4 {
+    t.roundPlayers->Util.clear
+  } else {
+    t.roundPlayers->Util.shuffle
+  }
+  if t.roundPlayers->Array.isEmpty {
+    t.roundPlayers->Array.pushMany(t.allPlayers->Array.toShuffled->Util.take(4))
+  }
   t.activePlayer = None
 }
 
