@@ -2,6 +2,8 @@ let sum = arr => arr->Array.reduce(0, (a, b) => a + b)
 
 @send external clear: (array<'a>, @as(0) _) => unit = "splice"
 
+@send external truncate: (array<'a>, int) => unit = "splice"
+
 let delete1 = (arr, elem) =>
   switch arr->Array.indexOfOpt(elem) {
   | None => ()

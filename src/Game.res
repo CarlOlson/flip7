@@ -2,7 +2,7 @@ open Types
 
 type t = {
   allPlayers: array<Player.t>,
-  roundPlayers: array<Player.t>,
+  mutable roundPlayers: array<Player.t>,
   mutable activePlayer: option<Player.t>,
   deck: array<Card.t>,
   mutable deckIndex: int,
@@ -40,19 +40,29 @@ let draw = t =>
   | None => JsError.throwWithMessage("Not Possible")
   }
 
-let otherActivePlayers = t =>
-  t.roundPlayers->Array.filter(player =>
-    player->Player.status == Active && Some(player) !== t.activePlayer
+let topOpponent = t => {
+  let topOpponent = ref(None)
+  let topPoints = ref(-1)
+  t.roundPlayers->Array.forEach(player =>
+    if (
+      player->Player.status == Active &&
+      Some(player) != t.activePlayer &&
+      player->Player.finalPoints > topPoints.contents
+    ) {
+      topOpponent := Some(player)
+      topPoints := player->Player.finalPoints
+    }
   )
+  topOpponent.contents
+}
 
-let process = (state, player: Player.t, action) =>
+let process = (t, player: Player.t, action) =>
   switch action {
   | Stay => player->Player.setStatus(Stayed)
   | Hit =>
-    switch state->draw {
+    switch t->draw {
     | Freeze =>
-      let otherActivePlayers = state->otherActivePlayers
-      switch otherActivePlayers->Util.sample {
+      switch t->topOpponent {
       | Some(otherPlayer) => otherPlayer->Player.addCard(Freeze)
       | None => player->Player.addCard(Freeze)
       }
@@ -61,33 +71,27 @@ let process = (state, player: Player.t, action) =>
   }
 
 let roundStep = t => {
-  let continue = t.roundPlayers->Array.some(player => {
+  t.roundPlayers->Array.forEach(player => {
     t.activePlayer = Some(player)
     switch player->Player.status {
-    | Stayed => false
-    | Busted => false
-    | Active if player->Player.handSize == 0 =>
-      t->process(player, Hit)
-      true
+    | Stayed | Busted => ()
+    | Active if player->Player.handSize == 0 => t->process(player, Hit)
     | Active =>
       let strategy = t.strategyMap->Map.get(player->Player.name)->Option.getOrThrow
       t->process(player, strategy(player))
-      true
     }
   })
-  t.activePlayer = None
-  continue
+
+  t.roundPlayers->Array.some(player => player->Player.status == Active)
 }
 
 let roundStart = t => {
   t.roundPlayers->Array.forEach(Player.reset)
-  if t.allPlayers->Array.length > 4 {
-    t.roundPlayers->Util.clear
+  if t.roundPlayers->Array.isEmpty || t.allPlayers->Array.length > 4 {
+    t.roundPlayers = t.allPlayers->Array.toShuffled
+    t.roundPlayers->Util.truncate(4)
   } else {
     t.roundPlayers->Util.shuffle
-  }
-  if t.roundPlayers->Array.isEmpty {
-    t.roundPlayers->Array.pushMany(t.allPlayers->Array.toShuffled->Util.take(4))
   }
   t.activePlayer = None
 }
