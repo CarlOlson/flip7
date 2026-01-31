@@ -2,21 +2,27 @@ open Types
 
 type t = {
   allPlayers: array<Player.t>,
-  mutable roundPlayers: array<Player.t>,
+  mutable gamePlayers: array<Player.t>,
   mutable activePlayer: option<Player.t>,
   deck: array<Card.t>,
   mutable deckIndex: int,
   strategyMap: Map.t<string, Player.t => action>,
+  gamePointsMap: Map.t<string, int>,
+  mutable round: int,
 }
 
 let make = () => {
   allPlayers: [],
-  roundPlayers: [],
+  gamePlayers: [],
   activePlayer: None,
   deck: Deck.make()->Array.toShuffled,
   deckIndex: 0,
   strategyMap: Map.make(),
+  gamePointsMap: Map.make(),
+  round: 0,
 }
+
+let gamePointsOf = (t, player) => t.gamePointsMap->Map.get(player->Player.name)->Option.getOr(0)
 
 let shuffle = t => {
   t.deck->Util.shuffle
@@ -43,7 +49,7 @@ let draw = t =>
 let topOpponent = t => {
   let topOpponent = ref(None)
   let topPoints = ref(-1)
-  t.roundPlayers->Array.forEach(player =>
+  t.gamePlayers->Array.forEach(player =>
     if (
       player->Player.status == Active &&
       Some(player) != t.activePlayer &&
@@ -70,40 +76,92 @@ let process = (t, player: Player.t, action) =>
     }
   }
 
+let roundStart = t => {
+  t.round = t.round + 1
+  t.gamePlayers->Array.forEach(Player.reset)
+  t.activePlayer = None
+}
+
 let roundStep = t => {
-  t.roundPlayers->Array.forEach(player => {
+  t.gamePlayers->Array.forEach(player => {
     t.activePlayer = Some(player)
     switch player->Player.status {
     | Stayed | Busted => ()
     | Active if player->Player.handSize == 0 => t->process(player, Hit)
+    | Active if t->gamePointsOf(player) + player->Player.finalPoints >= 200 =>
+      t->process(player, Stay)
     | Active =>
       let strategy = t.strategyMap->Map.get(player->Player.name)->Option.getOrThrow
       t->process(player, strategy(player))
     }
   })
 
-  t.roundPlayers->Array.some(player => player->Player.status == Active)
-}
-
-let roundStart = t => {
-  t.roundPlayers->Array.forEach(Player.reset)
-  if t.roundPlayers->Array.isEmpty || t.allPlayers->Array.length > 4 {
-    t.roundPlayers = t.allPlayers->Array.toShuffled
-    t.roundPlayers->Util.truncate(4)
-  } else {
-    t.roundPlayers->Util.shuffle
-  }
-  t.activePlayer = None
+  t.gamePlayers->Array.some(player => player->Player.status == Active)
 }
 
 let roundEnd = t =>
-  t.roundPlayers->Array.forEach(player =>
+  t.gamePlayers->Array.forEach(player =>
     switch player->Player.status {
     | Active => throw(UnexpectedActive)
     | Busted => ()
     | Stayed => ()
     }
   )
+
+let gameStart = t => {
+  t->shuffle
+  t.round = 0
+  t.gamePointsMap->Map.clear
+  t.gamePlayers->Array.forEach(Player.reset)
+  if t.gamePlayers->Array.isEmpty || t.allPlayers->Array.length > 4 {
+    t.gamePlayers = t.allPlayers->Array.toShuffled
+    t.gamePlayers->Util.truncate(4)
+  } else {
+    t.gamePlayers->Util.shuffle
+  }
+  t.activePlayer = None
+}
+
+let gameStep = t => {
+  t.gamePlayers->Array.forEach(player => {
+    let prevPoints = t.gamePointsMap->Map.get(player->Player.name)->Option.getOr(0)
+    t.gamePointsMap->Map.set(player->Player.name, prevPoints + player->Player.finalPoints)
+  })
+
+  t.gamePointsMap->Map.values->Iterator.every(points => points < 200)
+}
+
+let gameWinner = t =>
+  t.gamePlayers
+  ->Array.reduce(None, (winner, player) =>
+    switch winner {
+    | None if t->gamePointsOf(player) >= 200 => Some(player)
+    | Some(winner) if t->gamePointsOf(player) > t->gamePointsOf(winner) => Some(player)
+    | _ => winner
+    }
+  )
+  ->Option.getOrThrow
+
+type events =
+  | GameStart
+  | GameEnd
+  | RoundStart
+  | RoundEnd
+
+let run = (t, fn) => {
+  t->gameStart
+  fn(GameStart)
+  while t->gameStep {
+    t->roundStart
+    fn(RoundStart)
+    while t->roundStep {
+      ignore()
+    }
+    t->roundEnd
+    fn(RoundEnd)
+  }
+  fn(GameEnd)
+}
 
 let expectedPoints = (t): float =>
   switch t.activePlayer {
@@ -117,7 +175,7 @@ let expectedPoints = (t): float =>
 
       // TODO freeze, draw three, heart
       // TODO next next draw expected
-      if player->Player.hasSave || !(player->Player.hasCard(card)) {
+      if player->Player.hasSave || card->Card.isSpecial || !(player->Player.hasCard(card)) {
         expected := expected.contents + Int.toFloat(player->Player.finalPointsWith(card))
       }
     }

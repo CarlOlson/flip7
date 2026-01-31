@@ -10,6 +10,10 @@ type status =
   | @as(2) Stayed
 
 type scoreCard = {
-  mutable wins: int,
-  scores: array<int>,
+  mutable gamesPlayed: int,
+  mutable gameWins: int,
+  mutable roundWins: int,
+  mutable roundsPlayed: int,
+  roundPoints: array<int>,
+  roundsToWin: array<int>,
 }
