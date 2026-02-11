@@ -7,7 +7,7 @@ let state =
   ->Game.registerPlayer("Random 60:40", self =>
     self->Player.hasSave ? Hit : Math.random() <= 0.6 ? Hit : Stay
   )
-  ->Game.registerPlayer("Stay if hand >= 24", self =>
+  ->Game.registerPlayer("Stay if hand >= 25", self =>
     self->Player.hasSave ? Hit : self->Player.handPoints >= 25 ? Stay : Hit
   )
   ->Game.registerPlayer("Stay if final >= 28", self =>
